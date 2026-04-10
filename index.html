@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimedia Design Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: rgba(255,255,255,0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 20px rgba(0,0,0,0.1);
+        }
+
+        .main-canvas {
+            flex: 1;
+            position: relative;
+            background: #1a1a2e;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toolbar {
+            background: rgba(0,0,0,0.8);
+            padding: 10px 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            color: white;
+        }
+
+        .toolbar button, .tool-btn {
+            background: linear-gradient(45deg, #ff6b6b, #feca57);
+            border: none;
+            padding: 10px 15px;
+            border-radius: 25px;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .toolbar button:hover, .tool-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #canvas {
+            border: 2px solid #333;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            cursor: crosshair;
+            background: white;
+        }
+
+        .tool-panel {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255,255,255,0.8);
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .tool-group {
+            margin-bottom: 20px;
+        }
+
+        .tool-group h3 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .color-picker {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+        }
+
+        .slider {
+            width: 100%;
+            margin: 5px 0;
+        }
+
+        .slider::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #ff6b6b;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(45deg, #4ecdc4, #44a08d);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            text-align: center;
+            margin: 5px 0;
+            transition: all 0.3s ease;
+        }
+
+        .upload-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .active-tool {
+            background: linear-gradient(45deg, #ff4757, #ff3838) !important;
+            transform: scale(1.05);
+        }
+
+        .preview {
+            width: 100%;
+            height: 100px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px dashed #ddd;
+        }
+
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(255,107,107,0.5); }
+            50% { box-shadow: 0 0 40px rgba(255,107,107,0.8); }
+        }
+
+        .animating {
+            animation: glow 2s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h2 style="color: #333; margin-bottom: 20px; text-align: center;">🎨 Design Studio</h2>
+            
+            <div class="tool-panel">
+                <div class="tool-group">
+                    <h3>🖌️ Tools</h3>
+                    <button class="tool-btn active-tool" data-tool="brush">Brush</button>
+                    <button class="tool-btn" data-tool="eraser">Eraser</button>
+                    <button class="tool-btn" data-tool="fill">Fill</button>
+                    <button class="tool-btn" data-tool="line">Line</button>
+                    <button class="tool-btn" data-tool="rect">Rectangle</button>
+                    <button class="tool-btn" data-tool="circle">Circle</button>
+                </div>
+
+                <div class="tool-group">
+                    <h3>🎨 Colors</h3>
+                    <input type="color" class="color-picker" id="primaryColor" value="#ff6b6b">
+                    <input type="color" class="color-picker" id="secondaryColor" value="#4ecdc4">
+                </div>
+
+                <div class="tool-group">
+                    <h3>📏 Size</h3>
+                    <input type="range" class="slider" id="brushSize" min="1" max="50" value="10">
+                    <span id="sizeValue">10px</span>
+                </div>
+
+                <div class="tool-group">
+                    <h3>💾 Files</h3>
+                    <input type="file" class="file-input" id="imageUpload" accept="image/*">
+                    <div class="upload-btn" onclick="document.getElementById('imageUpload').click()">📤 Upload Image</div>
+                    <button class="tool-btn" onclick="saveImage()">💾 Save Canvas</button>
+                    <button class="tool-btn" onclick="clearCanvas()">🗑️ Clear</button>
+                </div>
+
+                <div class="tool-group">
+                    <h3>✨ Effects</h3>
+                    <button class="tool-btn" onclick="applyBlur()">Blur Effect</button>
+                    <button class="tool-btn" onclick="applyGlow()">Glow Effect</button>
+                    <button class="tool-btn" onclick="startAnimation()">🎬 Animate</button>
+                </div>
+
+                <div class="tool-group">
+                    <h3>📱 Preview</h3>
+                    <canvas id="previewCanvas" class="preview" width="200" height="100"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-canvas">
+            <div class="toolbar">
+                <button onclick="undo()">↶ Undo</button>
+                <button onclick="redo()">↷ Redo</button>
+                <span>|</span>
+                <button onclick="exportPNG()">📥 Export PNG</button>
+                <button onclick="copyToClipboard()">📋 Copy</button>
+                <span>|</span>
+                <div>Zoom: <span id="zoomLevel">100%</span></div>
+            </div>
+            <div class="canvas-container">
+                <canvas id="canvas" width="1000" height="600"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class MultimediaStudio {
+            constructor() {
+                this.canvas = document.getElementById('canvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.previewCanvas = document.getElementById('previewCanvas');
+                this.previewCtx = this.previewCanvas.getContext('2d');
+                
+                this.currentTool = 'brush';
+                this.brushSize = 10;
+                this.primaryColor = '#ff6b6b';
+                this.secondaryColor = '#4ecdc4';
+                this.isDrawing = false;
+                this.isAnimating = false;
+                
+                this.history = [];
+                this.historyIndex = -1;
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.updatePreview();
+                this.saveState();
+            }
+
+            setupEventListeners() {
+                // Tool selection
+                document.querySelectorAll('.tool-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        document.querySelector('.active-tool').classList.remove('active-tool');
+                        e.target.classList.add('active-tool');
+                        this.currentTool = e.target.dataset.tool;
+                    });
+                });
+
+                // Color pickers
+                document.getElementById('primaryColor').addEventListener('change', (e) => {
+                    this.primaryColor = e.target.value;
+                });
+
+                document.getElementById('secondaryColor').addEventListener('change', (e) => {
+                    this.secondaryColor = e.target.value;
+                });
+
+                // Brush size
+                document.getElementById('brushSize').addEventListener('input', (e) => {
+                    this.brushSize = e.target.value;
+                    document.getElementById('sizeValue').textContent = e.target.value + 'px';
+                });
+
+                // Canvas events
+                this.canvas.addEventListener('mousedown', (e) => this.startDrawing(e));
+                this.canvas.addEventListener('mousemove', (e) => this.draw(e));
+                this.canvas.addEventListener('mouseup', () => this.stopDrawing());
+                this.canvas.addEventListener('mouseout', () => this.stopDrawing());
+
+                // Touch events for mobile
+                this.canvas.addEventListener('touchstart', (e) => this.startDrawing(e.touches[0]));
+                this.canvas.addEventListener('touchmove', (e) => this.draw(e.touches[0]));
+                this.canvas.addEventListener('touchend', () => this.stopDrawing());
+            }
+
+            getMousePos(e) {
+                const rect = this.canvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            startDrawing(e) {
+                this.isDrawing = true;
+                const pos = this.getMousePos(e);
+                this.lastPos = pos;
+
+                if (this.currentTool === 'brush' || this.currentTool === 'eraser') {
+                    this.draw(e);
+                }
+            }
+
+            draw(e) {
+                if (!this.isDrawing) return;
+
+                const pos = this.getMousePos(e);
+                
+                this.ctx.lineCap = 'round';
+                this.ctx.lineJoin = 'round';
+
+                switch(this.currentTool) {
+                    case 'brush':
+                        this.ctx.strokeStyle = this.primaryColor;
+                        this.ctx.lineWidth = this.brushSize;
+                        this.ctx.globalCompositeOperation = 'source-over';
+                        this.drawLine(pos);
+                        break;
+                    case 'eraser':
+                        this.ctx.lineWidth = this.brushSize;
+                        this.ctx.globalCompositeOperation = 'destination-out';
+                        this.drawLine(pos);
+                        break;
+                    case 'line':
+                        this.redrawPreview(pos);
+                        break;
+                }
+
+                this.lastPos = pos;
+                this.updatePreview();
+            }
+
+            drawLine(pos) {
+                this.ctx.beginPath();
+                this.ctx.moveTo(this.lastPos.x, this.lastPos.y);
+                this.ctx.lineTo(pos.x, pos.y);
+                this.ctx.stroke();
+            }
+
+            stopDrawing() {
+                if (this.isDrawing) {
+                    this.saveState();
+                    this.isDrawing = false;
+                }
+            }
+
+            saveState() {
+                this.history = this.history.slice(0, this.historyIndex + 1);
+                const data = this.canvas.toDataURL();
+                this.history.push(data);
+                this.historyIndex++;
+            }
+
+            undo() {
+                if (this.historyIndex > 0) {
+                    this.historyIndex--;
+                    const img = new Image();
+                    img.onload = () => {
+                        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                        this.ctx.drawImage(img, 0, 0);
+                        this.updatePreview();
+                    };
+                    img.src = this.history[this.historyIndex];
+                }
+            }
+
+            redo() {
+                if (this.historyIndex < this.history.length - 1) {
+                    this.historyIndex++;
+                    const img = new Image();
+                    img.onload = () => {
+                        this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                        this.ctx.drawImage(img, 0, 0);
+                        this.updatePreview();
+                    };
+                    img.src = this.history[this.historyIndex];
+                }
+            }
+
+            updatePreview() {
+                this.previewCtx.clearRect(0, 0, this.previewCanvas.width, this.previewCanvas.height);
+                this.previewCtx.drawImage(this.canvas, 0, 0, this.previewCanvas.width, this.previewCanvas.height);
+            }
+
+            clearCanvas() {
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                this.saveState();
+                this.updatePreview();
+            }
+
+            applyBlur() {
+                const imageData = this.ctx.getImageData(0, 0, this.canvas.width, this.canvas.height);
+                // Simple blur effect
+                for (let i = 0; i < imageData.data.length; i += 4) {
+                    imageData.data[i] *= 0.8;
+                    imageData.data[i+1] *= 0.8;
+                    imageData.data[i+2] *= 0.8;
+                }
+                this.ctx.putImageData(imageData, 0, 0);
+                this.updatePreview();
+            }
+
+            applyGlow() {
+                this.ctx.shadowColor = this.primaryColor;
+                this.ctx.shadowBlur = 20;
+                this.ctx.drawImage(this.canvas, 0, 0);
+                this.ctx.shadowBlur = 0;
+                this.saveState();
+                this.updatePreview();
+            }
+
+            startAnimation() {
+                this.isAnimating = !this.isAnimating;
+                const btn = document.querySelector('button[onclick="startAnimation()"]');
+                btn.textContent = this.isAnimating ? '⏸️ Pause' : '🎬 Animate';
+                btn.parentElement.classList.toggle('animating');
+                
+                if (this.isAnimating) {
+                    this.animate();
+                }
+            }
+
+            animate() {
+                if (!this.isAnimating) return;
+
+                // Rotating glow effect
+                this.ctx.save();
+                this.ctx.translate(this.canvas.width/2, this.canvas.height/2);
+                this.ctx.rotate(Date.now() * 0.001);
+                this.ctx.shadowColor = this.primaryColor;
+                this.ctx.shadowBlur = 30;
+                this.ctx.drawImage(this.canvas, -this.canvas.width/2, -this.canvas.height/2);
+                this.ctx.restore();
+
+                requestAnimationFrame(() => this.animate());
+            }
+        }
+
+        // Global functions
+        let studio;
+
+        function initStudio() {
+            studio = new MultimediaStudio();
+        }
+
+        function saveImage() {
+            const link = document.createElement('a');
+            link.download = 'multimedia-design.png';
+            link.href = studio.canvas.toDataURL();
+            link.click();
+        }
+
+        function exportPNG() {
+            saveImage();
+        }
+
+        function copyToClipboard() {
+            studio.canvas.toBlob((blob) => {
+                navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+                alert('Canvas copied to clipboard! 📋');
+            });
+        }
+
+        function clearCanvas() {
+            studio.clearCanvas();
+        }
+
+        // Image upload
+        document.getElementById('imageUpload').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const img = new Image();
+                img.onload = () => {
+                    studio.ctx.clearRect(0, 0, studio.canvas.width, studio.canvas.height);
+                    studio.ctx.drawImage(img, 0, 0, studio.canvas.width, studio.canvas.height);
+                    studio.saveState();
+                    studio.updatePreview();
+                };
+                img.src = URL.createObjectURL(file);
+            }
+        });
+
+        // Initialize when page loads
+        window.addEventListener('load', initStudio);
+    </script>
+</body>
+</html>
